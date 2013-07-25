@@ -14,20 +14,20 @@ Web interface
 
 The web interface is a small web page with some embedded javascript code. The javascript code is used to send the GET requests to the Arduino without leave the web page.
 
-[<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/website_remote.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/website_remote.png)
+![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/website_remote.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/website_remote.png)
 
 Circuit to connect Arduino with LED strip controller
 ----------------------------------------------------
 
 I connect the Arduino with the strip controller by using a opto-coupler (MB111 - from GDR).
 
-[<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg)
+![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg)
 
 Arduino Uno with Ethernet Shield
 --------------------------------
 Controlling a LED strip controller (LED-SF-00297, bought 2012, Aldi Nord, Germany) using an Arduino Uno with Ethernet shield.
 
-[<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
+![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
 
 The corresponding code is in the subfolder arduino_remote.
 
