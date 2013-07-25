@@ -1,3 +1,7 @@
+//
+// Source: Maik Schmidt: Arduino, dpunkt Verlag
+// Leseprobe: http://www.dpunkt.de/leseproben/3692/5%20Universalfernbedienung.pdf
+// http://pragprog.com/titles/msard/source_code -> RemoteControl -> InfraredDumper
 #include <IRremote.h>
 
 const unsigned int IR_RECEIVER_PIN = 8;
