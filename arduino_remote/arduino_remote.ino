@@ -9,6 +9,8 @@
 
 #include "index_html.h"
 
+#define IS_EQUAL(a,b) !strcasecmp(a,b)
+
 #define SEND_BUFFER_LENGTH 128
 char send_buffer[SEND_BUFFER_LENGTH];
 
@@ -44,8 +46,8 @@ class InfraredProxy {
     return result;
   }
   
-  bool is_index_reques(char* path) {
-    return !strcasecmp(path,"/index.html");
+  bool is_index_request(char* path) {
+    return strlen(path) == 0 || IS_EQUAL(path,"/") || IS_EQUAL(path,"/index.html");
   }
   
   void handle_index_request(EthernetClient client, char* path) {
@@ -74,7 +76,7 @@ class InfraredProxy {
   
   void handle_command(EthernetClient client, char* path) {
  
-    if (is_index_reques(path)) {
+    if (is_index_request(path)) {
       handle_index_request(client, path);
     } else {
       handle_ir_command_request(client, path);
