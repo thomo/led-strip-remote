@@ -129,8 +129,8 @@
 		<div style="margin-left:auto;margin-right:auto;width:360px;">
 			<a href="#" class="remotebutton bt-white smaller" onClick="sendOnCodeAndIrCode('01')">Lighter</a>
 			<a href="#" class="remotebutton bt-white smaller" onClick="sendOnCodeAndIrCode('81')">Darker</a>
-			<a href="#" class="remotebutton bt-grey"  onClick="sendOnCodeAndIrCode('41', false)">OFF</a>
-			<a href="#" class="remotebutton bt-white" onClick="sendOnCodeAndIrCode('c1', false)">ON</a>
+			<a href="#" class="remotebutton bt-grey"  onClick="httpGet('/RAW/8/0')">OFF</a>
+			<a href="#" class="remotebutton bt-white" onClick="httpGet('/RAW/8/1')">ON</a>
 			<br/>
 			<a href="#" class="remotebutton bt-red"   onClick="sendOnCodeAndIrCode('21')">R</a>
 			<a href="#" class="remotebutton bt-green" onClick="sendOnCodeAndIrCode('a1')">G</a>

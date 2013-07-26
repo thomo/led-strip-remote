@@ -14,6 +14,9 @@
 #define SEND_BUFFER_LENGTH 128
 char send_buffer[SEND_BUFFER_LENGTH];
 
+#define IR_CMD_OFF 16728510 
+int power_pin = 7;
+
 class InfraredProxy {
   IRsend _infrared_sender;
 
@@ -31,7 +34,16 @@ class InfraredProxy {
     buffer[buffer_pos] = '\0';
   }
 
-  bool send_ir_data(const char* protocol, const int bits, const long value) {
+  void process_raw_data(long value) {
+    if (value == 0) {
+      digitalWrite(power_pin, HIGH);
+      _infrared_sender.sendNEC(IR_CMD_OFF, 32);
+    } else {
+      digitalWrite(power_pin, LOW);
+    }
+  }
+
+  bool process_command_data(const char* protocol, const int bits, const long value) {
     bool result = true;
     if (!strcasecmp(protocol, "NEC"))
       _infrared_sender.sendNEC(value, bits);
@@ -41,6 +53,8 @@ class InfraredProxy {
       _infrared_sender.sendRC5(value, bits);
     else if (!strcasecmp(protocol, "RC6"))
       _infrared_sender.sendRC6(value, bits);
+    else if (!strcasecmp(protocol, "RAW"))
+      process_raw_data(value);
     else
       result = false;
     return result;
@@ -62,7 +76,7 @@ class InfraredProxy {
       }
   }
    
-  void handle_ir_command_request(EthernetClient client, char* path) {
+  void handle_command_request(EthernetClient client, char* path) {
       char* args[3];
       for (char** ap = args; (*ap = strsep(&path, "/")) != NULL;)
         if (**ap != '\0')
@@ -70,16 +84,19 @@ class InfraredProxy {
             break;
       const int  bits = atoi(args[1]);
       const long value = atol(args[2]);    
-      send_ir_data(args[0], bits, value);
-      client.println("HTTP/1.1 200 OK\n");
+      if (process_command_data(args[0], bits, value)) {
+        client.println("HTTP/1.1 200 OK\nConnection: close\n");
+      } else {
+        client.println("HTTP/1.1 400 Bad Request\nConnection: close\n");
+      }
   }
   
-  void handle_command(EthernetClient client, char* path) {
+  void handle_request(EthernetClient client, char* path) {
  
     if (is_index_request(path)) {
       handle_index_request(client, path);
     } else {
-      handle_ir_command_request(client, path);
+      handle_command_request(client, path);
     }
   }
   
@@ -112,7 +129,7 @@ class InfraredProxy {
           }
           // send response after processing all request lines 
           else if (is_empty_line(line)) {
-            handle_command(client, cmd_line);
+            handle_request(client, cmd_line);
             break;
           } // else ignore any other line
         }
@@ -133,6 +150,7 @@ EthernetServer server(PROXY_PORT);
 InfraredProxy ir_proxy;
 
 void setup() {
+  pinMode(power_pin, OUTPUT);  
   Ethernet.begin(mac, ip);
   server.begin();
 }
