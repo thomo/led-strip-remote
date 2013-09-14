@@ -14,26 +14,22 @@ begin
     puts "#ifndef #{var_name}_h"
     puts "#define #{var_name}_h"
     puts ""
-    puts "#include <avr/pgmspace.h>"
-    puts ""
     
+    puts "PROGMEM prog_char response_#{var_name}_content[] = "
+
     file = File.new(input_file_name, "r")
-    idx = 0
+
+    pagelength = 0
     while (line = file.gets)
+        pagelength += line.length
         eline = escape(line)
         next if eline.empty? 
-        puts "prog_char #{var_name}_#{idx}[] PROGMEM = \"#{eline}\";"
-        idx += 1
+        puts "\"#{eline}\""
     end
     file.close
+    puts "\"\";"
     
-    puts "\nPROGMEM const char *#{var_name}_table[] = \n{\n";
-    idx.times do |i|
-        puts "#{var_name}_#{i},"
-    end
-    puts "};"
-    
-    puts "#define " + "#{var_name}_TABLE_LENGTH".upcase() + " #{idx}"
+    puts "// Page length: #{pagelength}"
     
     puts "#endif"
 rescue => err

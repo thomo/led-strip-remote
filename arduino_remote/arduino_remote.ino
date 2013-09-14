@@ -1,28 +1,55 @@
+
 /*
  * Based on sources from http://pragprog.com/titles/msard/source_code
  *   Arduino_1_0/RemoteControl/InfraredProxy
  */
 
-#include <SPI.h>
-#include <Ethernet.h>
+#include <EtherCard.h>
 #include <IRremote.h>
 
 #include "index_html.h"
 
 #define IS_EQUAL(a,b) !strcasecmp(a,b)
 
-#define SEND_BUFFER_LENGTH 128
-char send_buffer[SEND_BUFFER_LENGTH];
+#define ETHERNET_BUFFER_LENGTH 500
+
+#define MAX_PATH_LENGTH 128
+char path[MAX_PATH_LENGTH];
 
 #define IR_CMD_OFF 16728510 
 int power_pin = 7;
 
+PROGMEM prog_char response_text_header[] = "HTTP/1.1 200 OK\nServer: arduino\nContent-Type: text/html\n\r\n";
+
+PROGMEM prog_char response_favicon_header[] = "HTTP/1.1 200 OK\nServer: arduino\nContent-Length: 318\nContent-Type: image/x-icon\n\r\n";
+
+PROGMEM prog_char response_favicon_content[] = {
+             0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x10, 0x10, 0x10, 0x00, 0x01, 0x00, 0x04, 0x00, 0x28, 0x01, 0x00, 0x00, 0x16, 0x00,
+             0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x01, 0x00, 0x04, 0x00, 0x00, 0x00,
+             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+             0x00, 0x00, 0x80, 0x80, 0x00, 0x00, 0x80, 0x80, 0x80, 0x00, 0xC0, 0xC0, 0xC0, 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00,
+             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x44, 0x44, 0x41, 0x00, 0x00, 0x14, 0x44, 0x44, 0x44, 0x41, 0x00, 0x00, 0x00, 0x00,
+             0x14, 0x44, 0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x44, 0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x14, 0x40, 0x23,
+             0x33, 0x20, 0x02, 0x33, 0x32, 0x04, 0x12, 0x30, 0x00, 0x32, 0x23, 0x00, 0x03, 0x21, 0x03, 0x00, 0x00, 0x03, 0x30, 0x03,
+             0x00, 0x30, 0x03, 0x03, 0x33, 0x03, 0x30, 0x33, 0x30, 0x30, 0x03, 0x00, 0x00, 0x03, 0x30, 0x03, 0x00, 0x30, 0x02, 0x30,
+             0x00, 0x32, 0x23, 0x00, 0x03, 0x20, 0x10, 0x23, 0x33, 0x20, 0x02, 0x33, 0x32, 0x01, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00,
+             0x00, 0x04, 0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x14, 0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x44, 0x44, 0x41,
+             0x00, 0x00, 0x00, 0x00, 0x14, 0x44, 0x44, 0x44, 0x41, 0x00, 0x00, 0x14, 0x44, 0x44, 0xF8, 0x1F, 0x00, 0x00, 0xE0, 0x07,
+             0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x01,
+             0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0xE0, 0x07, 0x00, 0x00, 0xF8, 0x1F, 0x00, 0x00
+             };
+
+             
+/*
 class InfraredProxy {
   IRsend _infrared_sender;
 
   // Get characters from client and stores them into buffer until a '\n' is found 
   // (or buffer_length is reached or no further chars are available)
-  void read_line(EthernetClient& client, char* buffer, const int buffer_length) {
+  void read_line(char* buffer, const int buffer_length) {
     int buffer_pos = 0;
     while (client.available() && (buffer_pos < buffer_length - 1)) {
       const char c = client.read();
@@ -64,18 +91,6 @@ class InfraredProxy {
     return strlen(path) == 0 || IS_EQUAL(path,"/") || IS_EQUAL(path,"/index.html");
   }
   
-  void handle_index_request(EthernetClient client, char* path) {
-      client.println("HTTP/1.1 200 OK\nServer: arduino\nCache-Control: no-store, no-cache, must-revalidate\nPragma: no-cache\nConnection: close\nContent-Type: text/html\n");
-
-      for (int i = 0; i < INDEX_HTML_TABLE_LENGTH; i++)
-      {
-          strncpy_P(send_buffer, (char*)pgm_read_word(&(index_html_table[i])),SEND_BUFFER_LENGTH - 1); // Necessary casts and dereferencing, just copy. 
-          send_buffer[SEND_BUFFER_LENGTH - 1] ='\0';
-          
-          client.println(send_buffer);
-      }
-  }
-   
   void handle_command_request(EthernetClient client, char* path) {
       char* args[3];
       for (char** ap = args; (*ap = strsep(&path, "/")) != NULL;)
@@ -143,18 +158,99 @@ class InfraredProxy {
 const unsigned int PROXY_PORT = 80;
 const unsigned int BAUD_RATE = 9600;
 
-byte mac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };
-IPAddress ip(10, 0, 0, 111);
-
-EthernetServer server(PROXY_PORT);
 InfraredProxy ir_proxy;
+*/
+
+boolean isGetRequest(const char* data) {
+  return strncmp("GET /", data, 5) == 0;
+}
+
+/**
+ * data - GET REQUEST 
+ * path - extracted path from GET line, 
+ *    e.g. "GET /favicon.ico HTTP/1.1" results in "/favicon.ico"
+ *    
+ **/
+void extractPath(const char* data, char* path) {
+  int i = 0;
+  while(data[4+i] != ' ' && i < (MAX_PATH_LENGTH-1)) {
+    path[i] = data[4+i];
+    ++i;
+  }
+  path[i] = '\0';  
+  
+  Serial.println(path);
+}
+
+void send_homepage() {
+  ether.httpServerReplyAck();
+
+  memcpy_P(ether.tcpOffset(), response_text_header, sizeof response_text_header); 
+  ether.httpServerReply_with_flags(sizeof response_text_header - 1, TCP_FLAGS_ACK_V);
+  
+  int pagelen = sizeof response_index_html_content - 1;
+
+  int idx = 0;
+  int packetlen;
+  while(idx < pagelen) {
+    packetlen = min(ETHERNET_BUFFER_LENGTH-100, (pagelen - idx));
+    memcpy_P(ether.tcpOffset(), &response_index_html_content[idx], packetlen); 
+    idx += packetlen;
+    
+    if (idx != pagelen) {
+      ether.httpServerReply_with_flags(packetlen, TCP_FLAGS_ACK_V);
+    } else {
+      ether.httpServerReply_with_flags(packetlen, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
+    }
+  }
+}
+
+void send_favicon() {
+  ether.httpServerReplyAck();
+  
+  memcpy_P(ether.tcpOffset(), response_favicon_header, sizeof response_favicon_header);
+  ether.httpServerReply_with_flags(sizeof response_favicon_header - 1, TCP_FLAGS_ACK_V);
+  
+  memcpy_P(ether.tcpOffset(), response_favicon_content, sizeof response_favicon_content);
+  ether.httpServerReply_with_flags(sizeof response_favicon_content, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
+}
+
+static byte mymac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };
+static byte myip[] = { 10, 0, 0, 111 };
+
+byte Ethernet::buffer[ETHERNET_BUFFER_LENGTH];
 
 void setup() {
-  pinMode(power_pin, OUTPUT);  
-  Ethernet.begin(mac, ip);
-  server.begin();
+  Serial.begin(57600);
+
+//  pinMode(power_pin, OUTPUT);
+  
+  if (ether.begin(sizeof Ethernet::buffer, mymac) == 0) {
+    Serial.println( "ERROR: Failed to access Ethernet controller");
+  } else {
+    Serial.println( "Successful access Ethernet controller");
+  }  
+
+  ether.staticSetup(myip);
 }
 
 void loop() {
-  ir_proxy.receive_from_server(server);
+  word len = ether.packetReceive();
+  word pos = ether.packetLoop(len);
+  
+  if (pos) { // check if valid tcp data is received
+    char* data = (char *) Ethernet::buffer + pos;
+    
+    if (isGetRequest(data)) {
+      extractPath(data, path);
+      if (strcmp("/", path) == 0) {
+        send_homepage();
+      } else if (strcmp("/favicon.ico", path) == 0) {
+        send_favicon();
+      }
+    } else {
+      // no get - ignore
+    }
+    
+  }
 }
