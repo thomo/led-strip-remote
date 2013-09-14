@@ -9,7 +9,7 @@ begin
   
     input_file_name = ARGV[0]
     
-    var_name = input_file_name.downcase.gsub(/\./,"_");
+    var_name = input_file_name.downcase.gsub(/\./,"_").gsub(/-/,"_");
 
     puts "#ifndef #{var_name}_h"
     puts "#define #{var_name}_h"
@@ -24,7 +24,7 @@ begin
         pagelength += line.length
         eline = escape(line)
         next if eline.empty? 
-        puts "\"#{eline}\""
+        puts "\"#{eline}\\n\""
     end
     file.close
     puts "\"\";"

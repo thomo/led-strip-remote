@@ -6,6 +6,17 @@
 		<title>Led Remote Emulator</title>
 		<script type="text/javascript">
 		<!--
+
+		function reloadPage() {
+			window.location.reload(true);
+		}
+		
+		function httpGetWithReload(theUrl){
+		    var xmlHttp = new XMLHttpRequest();
+			xmlHttp.onload = reloadPage;
+		    xmlHttp.open("GET", theUrl, true);
+		    xmlHttp.send(null);
+		}
 	
 		function httpGet(theUrl){
 		    var xmlHttp = new XMLHttpRequest();
@@ -19,11 +30,8 @@
 			httpGet('/NEC/32/'+cmd);
 		}
 	
-		function sendOnCodeAndIrCode(hexcode, sendOnCode) {
-			var sendOnCode = typeof sendOnCode !== 'undefined' ? sendOnCode : true;
-			if (sendOnCode) { 
-				sendIrCode('c1'); 
-			}
+		function sendOnCodeAndIrCode(hexcode) {
+			httpGet('/ir/'+hexcode);
 			sendIrCode(hexcode);
 		}
 	
@@ -47,6 +55,12 @@
 			margin: 2px;
 			height: 20px;
 			color:#ffffff;
+		}
+		.middle {
+			width: 170px;
+		}
+		.big {
+			width: 350px;
 		}
 		.bt-grey {
 			background-color:#787878;
@@ -127,10 +141,10 @@
 	</head>
 	<body>
 		<div style="margin-left:auto;margin-right:auto;width:360px;">
-			<a href="#" class="remotebutton bt-white smaller" onClick="sendOnCodeAndIrCode('01')">Lighter</a>
-			<a href="#" class="remotebutton bt-white smaller" onClick="sendOnCodeAndIrCode('81')">Darker</a>
-			<a href="#" class="remotebutton bt-grey"  onClick="httpGet('/RAW/8/0')">OFF</a>
-			<a href="#" class="remotebutton bt-white" onClick="httpGet('/RAW/8/1')">ON</a>
+			<a href="#" class="remotebutton big bt-grey" onClick="httpGetWithReload('/off')">OFF</a>
+			<br/>
+			<a href="#" class="remotebutton middle bt-white " onClick="sendOnCodeAndIrCode('01')">Lighter</a>
+			<a href="#" class="remotebutton middle bt-white " onClick="sendOnCodeAndIrCode('81')">Darker</a>
 			<br/>
 			<a href="#" class="remotebutton bt-red"   onClick="sendOnCodeAndIrCode('21')">R</a>
 			<a href="#" class="remotebutton bt-green" onClick="sendOnCodeAndIrCode('a1')">G</a>
