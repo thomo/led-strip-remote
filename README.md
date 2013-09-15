@@ -27,10 +27,11 @@ Arduino Pro Mini Clone with ENC28J60 Ethernet Module
 ----------------------------------------------------
 
 Used 3rd party libraries
-* IRRemote - 2013-07-06 https://github.com/shirriff/Arduino-IRremote
-* EtherCard - 2013-09-08 https://github.com/jcw/ethercard
-* FinalStateMachine - 2013-09-15 http://playground.arduino.cc/Code/FiniteStateMachine / http://arduino-info.wikispaces.com/HAL-LibrariesUpdates
-* Timer - 2013-09-15 http://playground.arduino.cc/Code/Timer / https://github.com/JChristensen/Timer
+
+* [IRRemote](https://github.com/shirriff/Arduino-IRremote) - downloaded 2013-07-06 
+* [EtherCard](https://github.com/jcw/ethercard) - downloaded 2013-09-08 
+* [FinalStateMachine](http://playground.arduino.cc/Code/FiniteStateMachine) - downloaded 2013-09-15 from [here](http://arduino-info.wikispaces.com/HAL-LibrariesUpdates)
+* [Timer](http://playground.arduino.cc/Code/Timer) - downloaded 2013-09-15 from [github](https://github.com/JChristensen/Timer)
 
 Arduino Uno with Ethernet Shield
 --------------------------------
@@ -38,7 +39,7 @@ Controlling a LED strip controller (LED-SF-00297, bought 2012, Aldi Nord, German
 
 ![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
 
-The corresponding code is in the subfolder arduino_remote.
+The corresponding code is in the subfolder arduino_remote. If you use the Uno based version you have to use the [code tagged 'uno_w_netshield'](http://hg.handverdrahtet.org/led-strip-remote/commits/tag/uno_w_netshield) 
 
 Content
 =======
