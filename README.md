@@ -7,7 +7,7 @@ I want to control a LED RGB strip by a web interface. My setup:
 
 I want to use the led controller to control the rgb strip because in this case I don't have to deal with PWM programming (to output the right color).
 
-This means the Arduino has to send the ir codes to the controller.
+This means the Arduino has to send the ir codes to the led controller.
 
 Web interface
 -------------
@@ -23,6 +23,15 @@ I connect the Arduino with the strip controller by using a opto-coupler (MB111 -
 
 ![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg)
 
+Arduino Pro Mini Clone with ENC28J60 Ethernet Module
+----------------------------------------------------
+
+Used 3rd party libraries
+* IRRemote - 2013-07-06 https://github.com/shirriff/Arduino-IRremote
+* EtherCard - 2013-09-08 https://github.com/jcw/ethercard
+* FinalStateMachine - 2013-09-15 http://playground.arduino.cc/Code/FiniteStateMachine / http://arduino-info.wikispaces.com/HAL-LibrariesUpdates
+* Timer - 2013-09-15 http://playground.arduino.cc/Code/Timer / https://github.com/JChristensen/Timer
+
 Arduino Uno with Ethernet Shield
 --------------------------------
 Controlling a LED strip controller (LED-SF-00297, bought 2012, Aldi Nord, Germany) using an Arduino Uno with Ethernet shield.
@@ -37,3 +46,4 @@ Content
 + arduino_remote - remote control using an Arduino Uno with Ethernet shield
 + wattuino_remote - remote control using an Wattuino with 
 + ir_decode - small arduino project to read out ir codes from ir controller 
++ libs - used 3rd party libraries
