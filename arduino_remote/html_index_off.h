@@ -7,7 +7,7 @@ PROGMEM prog_char response_index_off_html_content[] =
 "<head>\n"
 "<meta http-equiv=\"Content-type\" content=\"text/html;charset=UTF-8\" />\n"
 "<meta name=\"viewport\" content=\"width = 320, initial-scale = 0.8, user-scalable = no\">\n"
-"<title>Led Remote</title>\n"
+"<title>Led Strip Remote</title>\n"
 "<script type=\"text/javascript\">\n"
 "<!--\n"
 "function reloadPage() {\n"
@@ -50,5 +50,5 @@ PROGMEM prog_char response_index_off_html_content[] =
 "</body>\n"
 "</html>\n"
 "";
-// Page length: 1370
+// Page length: 1376
 #endif

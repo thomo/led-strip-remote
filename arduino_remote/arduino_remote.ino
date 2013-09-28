@@ -5,20 +5,24 @@
 
 #include <EtherCard.h>
 #include <IRremote.h>
+#include <FiniteStateMachine.h>
+#include <Timer.h>
 
 #include "html_index_on.h"
 #include "html_index_off.h"
 
 #define ETHERNET_BUFFER_LENGTH 500
 
+#define DEFAULT_STRIP_COLOR_CMD "61"
+
+#define TIMER_DURATION 5*1000
+
+const int ERROR_PIN = 4;
+const int RELAY_PIN = 5;
+const int PIR_PIN = 7;
+
 #define MAX_PATH_LENGTH 128
 char path[MAX_PATH_LENGTH];
-
-#define STATE_ON 1
-#define STATE_OFF 2
-int state = STATE_OFF;
-
-const int RELAY_PIN = 5;
 
 PROGMEM prog_char repsonse_404[] = "HTTP/1.1 404 Not Found\nContent-Type: text/html\n\r\n<h1>ERROR!</h1><br>Ressource not found: ";
 
@@ -52,6 +56,15 @@ static byte myip[] = { 10, 0, 0, 111 };
 
 byte Ethernet::buffer[ETHERNET_BUFFER_LENGTH];
 
+State StateOff = State(enterOff, updateOff, exitOff);
+State StateAuto = State(enterAuto, updateAuto, exitAuto);
+State StateManual = State(enterManual, updateManual, NULL);
+ 
+FSM fsm = FSM(StateOff);     
+
+Timer tmr;
+int tmrEvent;
+
 class InfraredProxy {
   IRsend _infrared_sender;
   
@@ -66,8 +79,23 @@ class InfraredProxy {
 
 InfraredProxy ir_proxy;
 
-boolean isGetRequest(const char* data) {
-  return strncmp("GET /", data, 5) == 0;
+/**
+ * Checks if ethercard has received data and if the data are a GET request.
+ * In case of a GET request the get path is copied into globale variable path.
+ *
+ **/
+boolean hasWebRequest() {
+  word len = ether.packetReceive();
+  word pos = ether.packetLoop(len);
+  
+  if (pos) { // check if valid tcp data is received
+    char* data = (char *) Ethernet::buffer + pos;
+    if (strncmp("GET /", data, 5) == 0) {
+      extractPath(data, path);
+      return true;
+    }
+  } 
+  return false;
 }
 
 /**
@@ -82,9 +110,7 @@ void extractPath(const char* data, char* path) {
     path[i] = data[4+i];
     ++i;
   }
-  path[i] = '\0';  
-  
-  Serial.println(path);
+  path[i] = 0;  
 }
 
 void send_homepage_P(const char *content, int pagelen) {
@@ -135,73 +161,148 @@ void handle_data_request() {
   ether.httpServerReply_with_flags(sizeof repsonse_data - 1, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
 }
 
-void set_state(int newState) {
-  switch (newState) {
-    case STATE_ON:
-      Serial.println("STATE_ON");
-      state = newState;
-      digitalWrite(RELAY_PIN, HIGH);
-      ir_proxy.sendNEC32("c1");
-      break;
-    case STATE_OFF:
-      Serial.println("STATE_OFF");
-      state = newState;
-      digitalWrite(RELAY_PIN, LOW);
-      break;
-    default:
-      break;
+void handle_home_page_request() {
+  if (fsm.isInState(StateOff)) {
+    send_homepage_P(response_index_off_html_content, sizeof response_index_off_html_content - 1);
+  } else {
+    send_homepage_P(response_index_on_html_content, sizeof response_index_on_html_content - 1);
   }
+}
+
+void powerOff() {
+  digitalWrite(RELAY_PIN, HIGH);
+}
+
+void powerOn() {
+  digitalWrite(RELAY_PIN, LOW);
+}
+
+void stripOff() {
+  ir_proxy.sendNEC32("41");
+}
+
+void stripOn() {
+  ir_proxy.sendNEC32("c1");
+}
+
+void timerOn() {
+  tmrEvent = tmr.after(TIMER_DURATION, timerTriggered);
+}
+
+void timerOff() {
+  tmr.stop(tmrEvent);
+}
+
+void timerRestart() {
+  tmr.stop(tmrEvent);
+  tmrEvent = tmr.after(TIMER_DURATION, timerTriggered);
+}
+
+void enterStripDefaultMode() {
+  ir_proxy.sendNEC32(DEFAULT_STRIP_COLOR_CMD);
+}
+
+void processWebEvent() {
+  if (hasWebRequest()) {
+    if (strcmp("/", path) == 0) {
+      handle_home_page_request();
+    } else if (strncmp("/ir/", path, 4) == 0) {
+      if (fsm.isInState(StateManual)) {
+        handleIrRequest();
+      } else {
+        fsm.transitionTo(StateManual);
+      }
+    } else if (strcmp("/on", path) == 0) {
+      fsm.transitionTo(StateManual);
+    } else if (strcmp("/off", path) == 0) {
+      handle_data_request();
+      fsm.transitionTo(StateOff);
+    } else if (strcmp("/favicon.ico", path) == 0) {
+      send_favicon();
+    } else {
+      send_404(path);
+    }
+  }
+}
+
+void processPirEvent() {
+  if (!digitalRead(PIR_PIN)) {
+    if (fsm.isInState(StateAuto)) {
+      timerRestart();
+    } else {
+      fsm.transitionTo(StateAuto);
+    }
+  }
+}
+
+void handleIrRequest() {
+  if (strncmp("/ir/", path, 4) == 0) {
+    ir_proxy.sendNEC32(&path[4]);
+  }
+  handle_data_request();
+}
+
+// --------------------------------------------------------------------------------------------------
+void enterOff() {
+  stripOff();
+  powerOff();
+}
+
+void updateOff() {
+  processPirEvent();
+  processWebEvent();
+}
+
+void exitOff() {
+  powerOn();
+  delay(200);
+  stripOn();
+  delay(50);
+}
+
+void enterAuto() {
+  timerOn();
+  enterStripDefaultMode();
+}
+
+void updateAuto() {
+  processPirEvent();
+  processWebEvent();
+}
+
+void exitAuto() {
+  timerOff();
+}
+
+void enterManual() {
+  handleIrRequest();
+}
+
+void updateManual() {
+  processWebEvent();
+}
+
+// --------------------------------------------------------------------------------------------------
+void timerTriggered() {
+  fsm.transitionTo(StateOff);
 }
 
 // --------------------------------------------------------------------------------------------------
 void setup() {
-  Serial.begin(57600);
-
-  if (ether.begin(sizeof Ethernet::buffer, mymac) == 0) {
-    Serial.println( "ERROR: Failed to access Ethernet controller");
-  } else {
-    Serial.println( "Successful access Ethernet controller");
-  }  
-
-  ether.staticSetup(myip);
-  
+  pinMode(PIR_PIN, INPUT);
   pinMode(RELAY_PIN, OUTPUT);
-  set_state(STATE_OFF);  
+  pinMode(ERROR_PIN, OUTPUT);
+  
+  if (ether.begin(sizeof Ethernet::buffer, mymac) == 0) {
+    digitalWrite(ERROR_PIN, HIGH);
+  } else {
+    digitalWrite(ERROR_PIN, LOW);
+  }  
+  ether.staticSetup(myip);
 }
 
 void loop() {
-  word len = ether.packetReceive();
-  word pos = ether.packetLoop(len);
-  
-  if (pos) { // check if valid tcp data is received
-    char* data = (char *) Ethernet::buffer + pos;
-    
-    if (isGetRequest(data)) {
-      extractPath(data, path);
-      if (strcmp("/", path) == 0) {
-        if (state == STATE_OFF) {
-          send_homepage_P(response_index_off_html_content, sizeof response_index_off_html_content - 1);
-        } else {
-          send_homepage_P(response_index_on_html_content, sizeof response_index_on_html_content - 1);
-        }
-      } else if (strncmp("/ir/", path, 4) == 0) {
-        ir_proxy.sendNEC32(&path[4]);
-        handle_data_request();
-      } else if (strcmp("/on", path) == 0) {
-        set_state(STATE_ON);
-        handle_data_request();
-      } else if (strcmp("/off", path) == 0) {
-        set_state(STATE_OFF);
-        handle_data_request();
-      } else if (strcmp("/favicon.ico", path) == 0) {
-        send_favicon();
-      } else {
-        send_404(path);
-      }
-    } else {
-      // no get - ignore
-    }
-//  } else if (isPirActive()) {
-//    set_state(STATE_ON_AUTO);
-  }
+  tmr.update();
+  fsm.update();
 }
+
