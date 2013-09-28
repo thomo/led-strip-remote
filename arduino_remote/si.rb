@@ -1,17 +1,10 @@
 require 'sinatra'
+require 'pp'
 
 state = 0;
 
-get '/hi' do
-  "Hello World!"
-end
-
-get '/on' do
-  state = 1;
-end
-
-get '/off' do
-  state = 2;
+get '/config' do
+  File.read(File.join('config.html'))
 end
 
 get '/' do
@@ -20,4 +13,21 @@ get '/' do
   else
     File.read(File.join('index-off.html'))
   end
+end
+
+post '/mode' do
+  pp "#{params}"
+  if params[:state] == "off" 
+    state = 0
+  else 
+    state = 1
+  end
+  
+  pp state
+  redirect "/", 303
+end
+
+post '/config' do
+  pp "#{params}"
+  "Set new value #{params}"
 end

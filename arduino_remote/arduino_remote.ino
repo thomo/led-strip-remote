@@ -10,23 +10,36 @@
 
 #include "html_index_on.h"
 #include "html_index_off.h"
+#include "html_config.h"
 
 #define ETHERNET_BUFFER_LENGTH 500
 
-#define DEFAULT_STRIP_COLOR_CMD "61"
+char auto_color[3] = "61";
 
-#define TIMER_DURATION 5*1000
+int timeout = 15; 
 
 const int ERROR_PIN = 4;
 const int RELAY_PIN = 5;
 const int PIR_PIN = 7;
 
-#define MAX_PATH_LENGTH 128
-char path[MAX_PATH_LENGTH];
+#define MAX_PATH_LENGTH 20
+char path[MAX_PATH_LENGTH+1];
 
-PROGMEM prog_char repsonse_404[] = "HTTP/1.1 404 Not Found\nContent-Type: text/html\n\r\n<h1>ERROR!</h1><br>Ressource not found: ";
+#define MAX_PARAMS_LENGTH 20
+char params[MAX_PARAMS_LENGTH+1];
 
-PROGMEM prog_char repsonse_data[] = "HTTP/1.1 200 OK\nConnection: close\n";
+#define MAX_LINE_LENGTH 200
+char line[MAX_LINE_LENGTH+1];
+
+char* netdata;
+
+PROGMEM prog_char response_404[] = "HTTP/1.1 404 Not Found\nContent-Type: text/html\n\r\n<h1>ERROR!</h1><br>Ressource not found: ";
+
+PROGMEM prog_char response_data[] = "HTTP/1.1 200 OK\nConnection: close\n";
+
+PROGMEM prog_char response_post_mode_with_redirect[] = "HTTP/1.1 303 OK\nLocation: /\n";
+
+PROGMEM prog_char response_post_config[] = "HTTP/1.1 200 OK\nConnection: close\nContent-Type: text/html;charset=utf-8\nContent-Length: 7\n\r\nStored!\r\n";
 
 PROGMEM prog_char response_text_header[] = "HTTP/1.1 200 OK\nServer: arduino\nContent-Type: text/html\n\r\n";
 
@@ -80,8 +93,7 @@ class InfraredProxy {
 InfraredProxy ir_proxy;
 
 /**
- * Checks if ethercard has received data and if the data are a GET request.
- * In case of a GET request the get path is copied into globale variable path.
+ * Checks if ethercard has received data.
  *
  **/
 boolean hasWebRequest() {
@@ -89,35 +101,107 @@ boolean hasWebRequest() {
   word pos = ether.packetLoop(len);
   
   if (pos) { // check if valid tcp data is received
-    char* data = (char *) Ethernet::buffer + pos;
-    if (strncmp("GET /", data, 5) == 0) {
-      extractPath(data, path);
+    netdata = (char *) Ethernet::buffer + pos;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Check if data are a GET request.
+ * In case of a GET request the get path is copied into globale variable path
+ */
+boolean hasGetRequest() {
+  if (strncmp("GET /", netdata, 5) == 0) {
+      extractPath(netdata, 4);
       return true;
-    }
+  } 
+  return false;
+}
+
+boolean hasPostRequest() {
+  if (strncmp("POST /", netdata, 5) == 0) {
+      extractPath(netdata, 5);
+      extractParams(netdata, params, MAX_PARAMS_LENGTH);
+      return true;
   } 
   return false;
 }
 
 /**
- * data - GET REQUEST 
- * path - extracted path from GET line, 
+ * data - REQUEST Header
+ * path - extracted path from first line (GET/POST line), 
  *    e.g. "GET /favicon.ico HTTP/1.1" results in "/favicon.ico"
  *    
  **/
-void extractPath(const char* data, char* path) {
+void extractPath(const char* source, int startIdx) {
   int i = 0;
-  while(data[4+i] != ' ' && i < (MAX_PATH_LENGTH-1)) {
-    path[i] = data[4+i];
+  while(source[startIdx+i] != ' ' && i < MAX_PATH_LENGTH) {
+    path[i] = source[startIdx+i];
     ++i;
   }
   path[i] = 0;  
 }
 
-void send_homepage_P(const char *content, int pagelen) {
+/**
+ * Extract a line from source and put content into line buffer. 
+ * Return: number of consumed characters in source
+ **/
+int extractLine(const char* source) {
+  int i = 0;
+  int j = 0;
+  while(source[i] != '\n' && source[i] != 0 && i < MAX_LINE_LENGTH) {
+    if (source[i] != '\r') {
+      line[j] = source[i];
+      ++j;
+    } 
+    ++i;
+  }
+  line[j] = 0;  
+  return i;
+}
+
+int searchEmptyLine(const char* source) {
+  int idx = 0;
+  while(idx < strlen(source)) {
+    idx += (extractLine(&source[idx]) + 1);
+
+    if (strlen(line) == 0) {
+      return idx;
+    }
+  }
+  
+  return -1;
+}
+
+void extractParams(const char* source, char* target, int targetsize) {
+  int startIdx = searchEmptyLine(source);
+  
+  if (startIdx > 0) {
+    extractLine(&source[startIdx]);
+    strncpy(target, line, targetsize);
+  } else {
+    target[0] = 0;  
+  }  
+}
+
+// --------------------------------------------------------------------------------------------
+
+void sendHeaderReply_P(const char *header_content, int header_content_len, int flags) {
   ether.httpServerReplyAck();
 
-  memcpy_P(ether.tcpOffset(), response_text_header, sizeof response_text_header); 
-  ether.httpServerReply_with_flags(sizeof response_text_header - 1, TCP_FLAGS_ACK_V);
+  memcpy_P(ether.tcpOffset(), header_content, header_content_len); 
+  ether.httpServerReply_with_flags(header_content_len - 1, flags);
+}
+
+void handleDataRequest() {
+  sendHeaderReply_P(response_data, sizeof response_data, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
+}
+
+// --------------------------------------------------------------------------------------------
+
+void sendWebpage_P(const char *content, int pagelen) {
+  sendHeaderReply_P(response_text_header, sizeof response_text_header, TCP_FLAGS_ACK_V);
   
   int idx = 0;
   int packetlen;
@@ -134,39 +218,106 @@ void send_homepage_P(const char *content, int pagelen) {
   }
 }
 
-void send_favicon() {
-  ether.httpServerReplyAck();
-  
-  memcpy_P(ether.tcpOffset(), response_favicon_header, sizeof response_favicon_header);
-  ether.httpServerReply_with_flags(sizeof response_favicon_header - 1, TCP_FLAGS_ACK_V);
+void sendFavicon() {
+  sendHeaderReply_P(response_favicon_header, sizeof response_favicon_header, TCP_FLAGS_ACK_V);
   
   memcpy_P(ether.tcpOffset(), response_favicon_content, sizeof response_favicon_content);
   ether.httpServerReply_with_flags(sizeof response_favicon_content, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
 }
 
-void send_404(const char* path) {
-  ether.httpServerReplyAck();
-  
-  memcpy_P(ether.tcpOffset(), repsonse_404, sizeof repsonse_404);
-  ether.httpServerReply_with_flags(sizeof repsonse_404 - 1, TCP_FLAGS_ACK_V);
+void send404(const char* path) {
+  sendHeaderReply_P(response_404, sizeof response_404, TCP_FLAGS_ACK_V);
 
   memcpy(ether.tcpOffset(), path, sizeof path);
   ether.httpServerReply_with_flags(sizeof path - 1, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
 }
 
-void handle_data_request() {
-  ether.httpServerReplyAck();
-  
-  memcpy_P(ether.tcpOffset(), repsonse_data, sizeof repsonse_data);
-  ether.httpServerReply_with_flags(sizeof repsonse_data - 1, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
+void handleHomePageRequest() {
+  if (fsm.isInState(StateOff)) {
+    sendWebpage_P(response_index_off_html_content, sizeof response_index_off_html_content - 1);
+  } else {
+    sendWebpage_P(response_index_on_html_content, sizeof response_index_on_html_content - 1);
+  }
 }
 
-void handle_home_page_request() {
-  if (fsm.isInState(StateOff)) {
-    send_homepage_P(response_index_off_html_content, sizeof response_index_off_html_content - 1);
+// --------------------------------------------------------------------------------------------
+
+void postConfigResponse() {
+  sendHeaderReply_P(response_post_config, sizeof response_post_config, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
+}
+
+void handleConfigPost() {
+  if (strncmp("timeout=", params, 8) == 0) {
+    timeout = strtol(&params[8],NULL,10);
+    postConfigResponse();
+  } else if (strncmp("color=", params, 6) == 0) {
+    strncpy(auto_color, &params[6], 2);
+    postConfigResponse();
   } else {
-    send_homepage_P(response_index_on_html_content, sizeof response_index_on_html_content - 1);
+    handleDataRequest();
   }
+ }
+
+void handleModePost() {
+  if (strcmp("state=on", params) == 0) {
+    fsm.transitionTo(StateManual);
+    sendHeaderReply_P(response_post_mode_with_redirect, sizeof response_post_mode_with_redirect, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
+  } else if (strcmp("state=off", params) == 0) {
+    fsm.transitionTo(StateOff);
+    sendHeaderReply_P(response_post_mode_with_redirect, sizeof response_post_mode_with_redirect, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
+  } else if (strncmp("color=", params, 6) == 0) {
+    ir_proxy.sendNEC32(&params[6]);  
+    handleDataRequest();
+  } else {
+    handleDataRequest();
+  }
+}
+
+// --------------------------------------------------------------------------------------------
+
+void processWebEvent() {
+  if (hasWebRequest()) {
+    if (hasGetRequest()) {
+      if (strcmp("/", path) == 0) {
+        handleHomePageRequest();
+      } else if (strcmp("/config", path) == 0) {
+        sendWebpage_P(response_config_html_content, sizeof response_config_html_content - 1);
+      } else if (strcmp("/favicon.ico", path) == 0) {
+        sendFavicon();
+      } else {
+        send404(path);
+      }
+    } 
+    else if (hasPostRequest()) {
+      if (strcmp("/mode", path) == 0) {
+        if (fsm.isInState(StateManual)) {
+          handleModePost();
+        } else {
+          fsm.transitionTo(StateManual);
+        }
+      } else if (strcmp("/config", path) == 0) {
+        handleConfigPost();
+      } else {
+        send404(path);
+      }
+    }
+  }
+}
+
+void processPirEvent() {
+  if (digitalRead(PIR_PIN)) {
+    if (fsm.isInState(StateAuto)) {
+      timerRestart();
+    } else {
+      fsm.transitionTo(StateAuto);
+    }
+  }
+}
+
+// --------------------------------------------------------------------------------------------------
+
+void enterStripDefaultMode() {
+  ir_proxy.sendNEC32(auto_color);
 }
 
 void powerOff() {
@@ -185,8 +336,14 @@ void stripOn() {
   ir_proxy.sendNEC32("c1");
 }
 
+// --------------------------------------------------------------------------------------------------
+
+void timerTriggered() {
+  fsm.transitionTo(StateOff);
+}
+
 void timerOn() {
-  tmrEvent = tmr.after(TIMER_DURATION, timerTriggered);
+  tmrEvent = tmr.after(timeout * 1000, timerTriggered);
 }
 
 void timerOff() {
@@ -194,55 +351,13 @@ void timerOff() {
 }
 
 void timerRestart() {
+  enterStripDefaultMode();
   tmr.stop(tmrEvent);
-  tmrEvent = tmr.after(TIMER_DURATION, timerTriggered);
-}
-
-void enterStripDefaultMode() {
-  ir_proxy.sendNEC32(DEFAULT_STRIP_COLOR_CMD);
-}
-
-void processWebEvent() {
-  if (hasWebRequest()) {
-    if (strcmp("/", path) == 0) {
-      handle_home_page_request();
-    } else if (strncmp("/ir/", path, 4) == 0) {
-      if (fsm.isInState(StateManual)) {
-        handleIrRequest();
-      } else {
-        fsm.transitionTo(StateManual);
-      }
-    } else if (strcmp("/on", path) == 0) {
-      fsm.transitionTo(StateManual);
-    } else if (strcmp("/off", path) == 0) {
-      handle_data_request();
-      fsm.transitionTo(StateOff);
-    } else if (strcmp("/favicon.ico", path) == 0) {
-      send_favicon();
-    } else {
-      send_404(path);
-    }
-  }
-}
-
-void processPirEvent() {
-  if (!digitalRead(PIR_PIN)) {
-    if (fsm.isInState(StateAuto)) {
-      timerRestart();
-    } else {
-      fsm.transitionTo(StateAuto);
-    }
-  }
-}
-
-void handleIrRequest() {
-  if (strncmp("/ir/", path, 4) == 0) {
-    ir_proxy.sendNEC32(&path[4]);
-  }
-  handle_data_request();
+  timerOn();
 }
 
 // --------------------------------------------------------------------------------------------------
+
 void enterOff() {
   stripOff();
   powerOff();
@@ -255,10 +370,12 @@ void updateOff() {
 
 void exitOff() {
   powerOn();
-  delay(200);
+  delay(1000);
   stripOn();
   delay(50);
 }
+
+// +++++++++++++++++++++++++++++++++++
 
 void enterAuto() {
   timerOn();
@@ -274,17 +391,14 @@ void exitAuto() {
   timerOff();
 }
 
+// +++++++++++++++++++++++++++++++++++
+
 void enterManual() {
-  handleIrRequest();
+  handleModePost();
 }
 
 void updateManual() {
   processWebEvent();
-}
-
-// --------------------------------------------------------------------------------------------------
-void timerTriggered() {
-  fsm.transitionTo(StateOff);
 }
 
 // --------------------------------------------------------------------------------------------------

@@ -6,22 +6,28 @@
 		<title>Led Strip Remote</title>
 		<script type="text/javascript">
 		<!--
-		function reloadPage() {
-			window.location.reload(true);
+	    var http = null;
+
+		function doPostRequest(param, value, f){
+		    http = new XMLHttpRequest();
+		    http.open("POST", "/mode", true);
+			http.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+			http.onreadystatechange = f;
+		    http.send(param+"="+value);
 		}
 		
-		function httpGetWithReload(theUrl){
-		    var xmlHttp = new XMLHttpRequest();
-			xmlHttp.onload = reloadPage;
-		    xmlHttp.open("GET", theUrl, true);
-		    xmlHttp.send(null);
+		function setColor(color) {
+			doPostRequest('color',color, null);
 		}
 		
-		function sendIrCode(hexcode) {
-		    var xmlHttp = new XMLHttpRequest();
-		    xmlHttp.open("GET", '/ir/' + hexcode, true);
-		    xmlHttp.send(null);
+		function setMode(mode) {
+			doPostRequest('state', mode, function() {
+				if(http.readyState == 4) {
+					location.reload(true);
+				}
+			});
 		}
+		
 		//-->
 		</script>
 	
@@ -32,11 +38,11 @@
 			-webkit-border-radius:30px;
 			border-radius:30px;
 			display:inline-block;
+			text-decoration:none;
 			font-family:Verdana;
 			font-size:16px;
 			font-weight:bold;
 			padding:10px 0px;
-			text-decoration:none;
 			width: 80px;
 			text-align: center;
 			margin: 2px;
@@ -122,41 +128,40 @@
 		.smaller {
 			font-weight:normal;
 		}
-	
 		</style>
 
 	</head>
 	<body>
 		<div style="margin-left:auto;margin-right:auto;width:360px;">
-			<a href="#" class="remotebutton big bt-grey" onClick="httpGetWithReload('/off')">OFF</a>
+			<a href="#" class="remotebutton big bt-grey" onClick="setMode('off')">OFF</a>
 			<br/>
-			<a href="#" class="remotebutton middle bt-white " onClick="sendIrCode('01')">Lighter</a>
-			<a href="#" class="remotebutton middle bt-white " onClick="sendIrCode('81')">Darker</a>
+			<a href="#" class="remotebutton middle bt-white " onClick="setColor('01')">Lighter</a>
+			<a href="#" class="remotebutton middle bt-white " onClick="setColor('81')">Darker</a>
 			<br/>
-			<a href="#" class="remotebutton bt-red"   onClick="sendIrCode('21')">R</a>
-			<a href="#" class="remotebutton bt-green" onClick="sendIrCode('a1')">G</a>
-			<a href="#" class="remotebutton bt-blue"  onClick="sendIrCode('61')">B</a>
-			<a href="#" class="remotebutton bt-white" onClick="sendIrCode('e1')">W</a>
+			<a href="#" class="remotebutton bt-red"   onClick="setColor('21')">R</a>
+			<a href="#" class="remotebutton bt-green" onClick="setColor('a1')">G</a>
+			<a href="#" class="remotebutton bt-blue"  onClick="setColor('61')">B</a>
+			<a href="#" class="remotebutton bt-white" onClick="setColor('e1')">W</a>
 			<br/>
-			<a href="#" class="remotebutton bt-red4"   onClick="sendIrCode('11')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-green4" onClick="sendIrCode('91')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-blue4"  onClick="sendIrCode('51')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-grey smaller"  onClick="sendIrCode('d1')">Flash</a>
+			<a href="#" class="remotebutton bt-red4"   onClick="setColor('11')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-green4" onClick="setColor('91')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-blue4"  onClick="setColor('51')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-grey smaller"  onClick="setColor('d1')">Flash</a>
 			<br/>
-			<a href="#" class="remotebutton bt-red3"   onClick="sendIrCode('31')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-green3" onClick="sendIrCode('b1')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-blue3"  onClick="sendIrCode('71')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-grey smaller"  onClick="sendIrCode('f1')">Strobe</a>
+			<a href="#" class="remotebutton bt-red3"   onClick="setColor('31')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-green3" onClick="setColor('b1')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-blue3"  onClick="setColor('71')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-grey smaller"  onClick="setColor('f1')">Strobe</a>
 			<br/>
-			<a href="#" class="remotebutton bt-red2"   onClick="sendIrCode('09')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-green2" onClick="sendIrCode('89')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-blue2"  onClick="sendIrCode('49')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-grey smaller"  onClick="sendIrCode('c9')">Fade</a>
+			<a href="#" class="remotebutton bt-red2"   onClick="setColor('09')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-green2" onClick="setColor('89')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-blue2"  onClick="setColor('49')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-grey smaller"  onClick="setColor('c9')">Fade</a>
 			<br/>
-			<a href="#" class="remotebutton bt-red1"   onClick="sendIrCode('29')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-green1" onClick="sendIrCode('a9')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-blue1"  onClick="sendIrCode('69')">&nbsp;</a>
-			<a href="#" class="remotebutton bt-grey smaller"  onClick="sendIrCode('e9')">Smooth</a>
+			<a href="#" class="remotebutton bt-red1"   onClick="setColor('29')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-green1" onClick="setColor('a9')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-blue1"  onClick="setColor('69')">&nbsp;</a>
+			<a href="#" class="remotebutton bt-grey smaller"  onClick="setColor('e9')">Smooth</a>
 			<br/>
 		</div>
   	</body>

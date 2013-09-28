@@ -6,18 +6,22 @@
 		<title>Led Strip Remote</title>
 		<script type="text/javascript">
 		<!--
-		
-		function reloadPage() {
-			window.location.reload(true);
+		function doPostRequest(param, value){
+		    var http = new XMLHttpRequest();
+			
+		    http.open("POST", "/mode", true);
+			http.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+			http.onreadystatechange = function() {
+				if(http.readyState == 4) {
+					location.reload(true);
+				}
+			}
+		    http.send(param+"="+value);
 		}
 		
-		function httpGetWithReload(theUrl){
-		    var xmlHttp = new XMLHttpRequest();
-			xmlHttp.onload = reloadPage;
-		    xmlHttp.open("GET", theUrl, true);
-		    xmlHttp.send(null);
+		function setMode(mode) {
+			doPostRequest('state', mode);
 		}
-		
 		//-->
 		</script>
   	
@@ -46,7 +50,7 @@
 	</head>
 	<body>
 		<div style="margin-left:auto;margin-right:auto;width:360px;">
-			<a href="#" class="remotebutton" onClick="httpGetWithReload('/on')">ON</a>
+			<a href="#" class="remotebutton" onClick="setMode('on')">ON</a>
 		</div>
   	</body>
 </html>
