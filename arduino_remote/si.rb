@@ -7,6 +7,17 @@ get '/config' do
   File.read(File.join('config.html'))
 end
 
+get '/my.css' do
+  content_type 'text/css', :charset => 'utf-8'
+  File.read(File.join('my.css'))
+end
+
+get '/my.js' do
+  content_type 'text/javascript', :charset => 'utf-8'
+  File.read(File.join('my.js'))
+end
+
+
 get '/' do
   if state == 1
     File.read(File.join('index-on.html'))
@@ -15,7 +26,7 @@ get '/' do
   end
 end
 
-post '/mode' do
+post '/state' do
   pp "#{params}"
   if params[:state] == "off" 
     state = 0
@@ -23,11 +34,14 @@ post '/mode' do
     state = 1
   end
   
-  pp state
   redirect "/", 303
 end
 
 post '/config' do
   pp "#{params}"
   "Set new value #{params}"
+end
+
+post '/ir' do
+  pp "#{params}"
 end

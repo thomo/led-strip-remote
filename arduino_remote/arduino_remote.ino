@@ -8,32 +8,24 @@
 #include <FiniteStateMachine.h>
 #include <Timer.h>
 
-#include "html_index_on.h"
-#include "html_index_off.h"
-#include "html_config.h"
+#include "res_index_on.h"
+#include "res_index_off.h"
+#include "res_config.h"
+#include "res_css.h"
+#include "res_js.h"
 
-#define ETHERNET_BUFFER_LENGTH 500
-
-char auto_color[3] = "61";
-
-int timeout = 15; 
+#define ETHERNET_BUFFER_LENGTH 200
+byte Ethernet::buffer[ETHERNET_BUFFER_LENGTH];
+char* netdata;
 
 const int ERROR_PIN = 4;
 const int RELAY_PIN = 5;
 const int PIR_PIN = 7;
 
-#define MAX_PATH_LENGTH 20
+#define MAX_PATH_LENGTH 200
 char path[MAX_PATH_LENGTH+1];
 
-#define MAX_PARAMS_LENGTH 20
-char params[MAX_PARAMS_LENGTH+1];
-
-#define MAX_LINE_LENGTH 200
-char line[MAX_LINE_LENGTH+1];
-
-char* netdata;
-
-PROGMEM prog_char response_404[] = "HTTP/1.1 404 Not Found\nContent-Type: text/html\n\r\n<h1>ERROR!</h1><br>Ressource not found: ";
+PROGMEM prog_char response_404[] = "HTTP/1.1 404 Not Found\nConnection: close\nContent-Type: text/html\n\r\n<h1>ERROR!</h1><br>Ressource not found: ";
 
 PROGMEM prog_char response_data[] = "HTTP/1.1 200 OK\nConnection: close\n";
 
@@ -41,9 +33,7 @@ PROGMEM prog_char response_post_mode_with_redirect[] = "HTTP/1.1 303 OK\nLocatio
 
 PROGMEM prog_char response_post_config[] = "HTTP/1.1 200 OK\nConnection: close\nContent-Type: text/html;charset=utf-8\nContent-Length: 7\n\r\nStored!\r\n";
 
-PROGMEM prog_char response_text_header[] = "HTTP/1.1 200 OK\nServer: arduino\nContent-Type: text/html\n\r\n";
-
-PROGMEM prog_char response_favicon_header[] = "HTTP/1.1 200 OK\nServer: arduino\nContent-Length: 318\nContent-Type: image/x-icon\n\r\n";
+PROGMEM prog_char response_favicon_header[] = "HTTP/1.1 200 OK\nConnection: close\nContent-Length: 318\nContent-Type: image/x-icon\n\r\n";
 
 PROGMEM prog_char response_favicon_content[] = {
              0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x10, 0x10, 0x10, 0x00, 0x01, 0x00, 0x04, 0x00, 0x28, 0x01, 0x00, 0x00, 0x16, 0x00,
@@ -65,9 +55,14 @@ PROGMEM prog_char response_favicon_content[] = {
              };
 
 static byte mymac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };
-static byte myip[] = { 10, 0, 0, 111 };
+static byte myip[] = { 10, 0, 0, 252 };
 
-byte Ethernet::buffer[ETHERNET_BUFFER_LENGTH];
+// runtime configuration 
+char auto_color[3] = "61";
+unsigned long auto_timeout_sec = 15; 
+unsigned long manual_timeout_hours = 4;
+
+// --------------------------------------------------------------------------------------------------
 
 State StateOff = State(enterOff, updateOff, exitOff);
 State StateAuto = State(enterAuto, updateAuto, exitAuto);
@@ -75,14 +70,48 @@ State StateManual = State(enterManual, updateManual, NULL);
  
 FSM fsm = FSM(StateOff);     
 
+// --------------------------------------------------------------------------------------------------
+
 Timer tmr;
 int tmrEvent;
+
+void timerTriggered() {
+  fsm.transitionTo(StateOff);
+}
+
+void timerOn(unsigned long period) {
+  tmrEvent = tmr.after(period, timerTriggered);
+}
+
+void timerOnAuto() {
+  timerOn(auto_timeout_sec * 1000);
+}
+
+void timerOnManual() {
+  timerOn(manual_timeout_hours * 1000 * 60 * 60);
+}
+
+void timerOff() {
+  tmr.stop(tmrEvent);
+}
+
+void timerRestartAuto() {
+  tmr.stop(tmrEvent);
+  timerOnAuto();
+}
+
+void timerRestartManual() {
+  tmr.stop(tmrEvent);
+  timerOnManual();
+}
+
+// --------------------------------------------------------------------------------------------------
 
 class InfraredProxy {
   IRsend _infrared_sender;
   
   public:
-  void sendNEC32(char* ir_code) {
+  void sendNEC32(const char* ir_code) {
     long code = strtol(ir_code,NULL,16);
     long cmd = 0x00FF0000 | (code << 8) | (0x000000FF & ~code);
     _infrared_sender.sendNEC(cmd, 32);
@@ -91,6 +120,8 @@ class InfraredProxy {
 };
 
 InfraredProxy ir_proxy;
+
+// --------------------------------------------------------------------------------------------------
 
 /**
  * Checks if ethercard has received data.
@@ -122,7 +153,6 @@ boolean hasGetRequest() {
 boolean hasPostRequest() {
   if (strncmp("POST /", netdata, 5) == 0) {
       extractPath(netdata, 5);
-      extractParams(netdata, params, MAX_PARAMS_LENGTH);
       return true;
   } 
   return false;
@@ -143,48 +173,6 @@ void extractPath(const char* source, int startIdx) {
   path[i] = 0;  
 }
 
-/**
- * Extract a line from source and put content into line buffer. 
- * Return: number of consumed characters in source
- **/
-int extractLine(const char* source) {
-  int i = 0;
-  int j = 0;
-  while(source[i] != '\n' && source[i] != 0 && i < MAX_LINE_LENGTH) {
-    if (source[i] != '\r') {
-      line[j] = source[i];
-      ++j;
-    } 
-    ++i;
-  }
-  line[j] = 0;  
-  return i;
-}
-
-int searchEmptyLine(const char* source) {
-  int idx = 0;
-  while(idx < strlen(source)) {
-    idx += (extractLine(&source[idx]) + 1);
-
-    if (strlen(line) == 0) {
-      return idx;
-    }
-  }
-  
-  return -1;
-}
-
-void extractParams(const char* source, char* target, int targetsize) {
-  int startIdx = searchEmptyLine(source);
-  
-  if (startIdx > 0) {
-    extractLine(&source[startIdx]);
-    strncpy(target, line, targetsize);
-  } else {
-    target[0] = 0;  
-  }  
-}
-
 // --------------------------------------------------------------------------------------------
 
 void sendHeaderReply_P(const char *header_content, int header_content_len, int flags) {
@@ -200,8 +188,14 @@ void handleDataRequest() {
 
 // --------------------------------------------------------------------------------------------
 
-void sendWebpage_P(const char *content, int pagelen) {
-  sendHeaderReply_P(response_text_header, sizeof response_text_header, TCP_FLAGS_ACK_V);
+void sendWebpage_P(const char *content, int pagelen, char* contentType) {
+  ether.httpServerReplyAck();
+
+  char header[80];
+  sprintf(header, "HTTP/1.1 200 OK\nServer: arduino\nContent-Type: %s\n\r\n", contentType);
+
+  memcpy(ether.tcpOffset(), header, strlen(header)); 
+  ether.httpServerReply_with_flags(strlen(header), TCP_FLAGS_ACK_V);
   
   int idx = 0;
   int packetlen;
@@ -234,9 +228,9 @@ void send404(const char* path) {
 
 void handleHomePageRequest() {
   if (fsm.isInState(StateOff)) {
-    sendWebpage_P(response_index_off_html_content, sizeof response_index_off_html_content - 1);
+    sendWebpage_P(response_index_off_html_content, sizeof response_index_off_html_content - 1, "text/html");
   } else {
-    sendWebpage_P(response_index_on_html_content, sizeof response_index_on_html_content - 1);
+    sendWebpage_P(response_index_on_html_content, sizeof response_index_on_html_content - 1, "text/html");
   }
 }
 
@@ -246,9 +240,12 @@ void postConfigResponse() {
   sendHeaderReply_P(response_post_config, sizeof response_post_config, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
 }
 
-void handleConfigPost() {
-  if (strncmp("timeout=", params, 8) == 0) {
-    timeout = strtol(&params[8],NULL,10);
+void handleConfigPost(const char* params) {
+  if (strncmp("ato=", params, 4) == 0) {
+    auto_timeout_sec = strtol(&params[4],NULL,10);
+    postConfigResponse();
+  } else if (strncmp("mto=", params, 4) == 0) {
+    manual_timeout_hours = strtol(&params[4],NULL,10);
     postConfigResponse();
   } else if (strncmp("color=", params, 6) == 0) {
     strncpy(auto_color, &params[6], 2);
@@ -258,21 +255,37 @@ void handleConfigPost() {
   }
  }
 
-void handleModePost() {
-  if (strcmp("state=on", params) == 0) {
+void handleStatePost(const char* params) {
+  if (strcmp("on", params) == 0) {
     fsm.transitionTo(StateManual);
     sendHeaderReply_P(response_post_mode_with_redirect, sizeof response_post_mode_with_redirect, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
-  } else if (strcmp("state=off", params) == 0) {
+  } else if (strcmp("off", params) == 0) {
     fsm.transitionTo(StateOff);
     sendHeaderReply_P(response_post_mode_with_redirect, sizeof response_post_mode_with_redirect, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
-  } else if (strncmp("color=", params, 6) == 0) {
-    ir_proxy.sendNEC32(&params[6]);  
-    handleDataRequest();
   } else {
     handleDataRequest();
   }
 }
 
+void handleIrCodePost(const char* params) {
+  if (!fsm.isInState(StateOff)) {
+    ir_proxy.sendNEC32(params);
+    timerRestartManual();
+  }  
+  handleDataRequest();
+}
+
+void handlePostRequest() {
+  if (strncmp("/state?", path, 7) == 0) {
+    handleStatePost(&path[7]);
+  } else if (strncmp("/ir?", path, 4) == 0) {
+    handleIrCodePost(&path[4]);
+  } else if (strncmp("/config?", path, 8) == 0) {
+    handleConfigPost(&path[8]);
+  } else {
+    send404(path);
+  }
+}
 // --------------------------------------------------------------------------------------------
 
 void processWebEvent() {
@@ -281,7 +294,11 @@ void processWebEvent() {
       if (strcmp("/", path) == 0) {
         handleHomePageRequest();
       } else if (strcmp("/config", path) == 0) {
-        sendWebpage_P(response_config_html_content, sizeof response_config_html_content - 1);
+        sendWebpage_P(response_config_html_content, sizeof response_config_html_content - 1, "text/html");
+      } else if (strcmp("/my.css", path) == 0) {
+        sendWebpage_P(response_my_css_content, sizeof response_my_css_content - 1, "text/css");
+      } else if (strcmp("/my.js", path) == 0) {
+        sendWebpage_P(response_my_js_content, sizeof response_my_js_content - 1, "text/javascript");
       } else if (strcmp("/favicon.ico", path) == 0) {
         sendFavicon();
       } else {
@@ -289,17 +306,7 @@ void processWebEvent() {
       }
     } 
     else if (hasPostRequest()) {
-      if (strcmp("/mode", path) == 0) {
-        if (fsm.isInState(StateManual)) {
-          handleModePost();
-        } else {
-          fsm.transitionTo(StateManual);
-        }
-      } else if (strcmp("/config", path) == 0) {
-        handleConfigPost();
-      } else {
-        send404(path);
-      }
+      handlePostRequest();
     }
   }
 }
@@ -307,7 +314,8 @@ void processWebEvent() {
 void processPirEvent() {
   if (digitalRead(PIR_PIN)) {
     if (fsm.isInState(StateAuto)) {
-      timerRestart();
+      enterStripDefaultMode();
+      timerRestartAuto();
     } else {
       fsm.transitionTo(StateAuto);
     }
@@ -338,26 +346,6 @@ void stripOn() {
 
 // --------------------------------------------------------------------------------------------------
 
-void timerTriggered() {
-  fsm.transitionTo(StateOff);
-}
-
-void timerOn() {
-  tmrEvent = tmr.after(timeout * 1000, timerTriggered);
-}
-
-void timerOff() {
-  tmr.stop(tmrEvent);
-}
-
-void timerRestart() {
-  enterStripDefaultMode();
-  tmr.stop(tmrEvent);
-  timerOn();
-}
-
-// --------------------------------------------------------------------------------------------------
-
 void enterOff() {
   stripOff();
   powerOff();
@@ -370,7 +358,7 @@ void updateOff() {
 
 void exitOff() {
   powerOn();
-  delay(1000);
+  delay(1000);  // to ensure power adapter is switched on and operate in a solid way
   stripOn();
   delay(50);
 }
@@ -378,7 +366,7 @@ void exitOff() {
 // +++++++++++++++++++++++++++++++++++
 
 void enterAuto() {
-  timerOn();
+  timerOnAuto();
   enterStripDefaultMode();
 }
 
@@ -394,7 +382,8 @@ void exitAuto() {
 // +++++++++++++++++++++++++++++++++++
 
 void enterManual() {
-  handleModePost();
+  timerOnManual();
+  handlePostRequest();
 }
 
 void updateManual() {
@@ -406,6 +395,7 @@ void setup() {
   pinMode(PIR_PIN, INPUT);
   pinMode(RELAY_PIN, OUTPUT);
   pinMode(ERROR_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, HIGH);
   
   if (ether.begin(sizeof Ethernet::buffer, mymac) == 0) {
     digitalWrite(ERROR_PIN, HIGH);
@@ -419,4 +409,4 @@ void loop() {
   tmr.update();
   fsm.update();
 }
-
+ 
