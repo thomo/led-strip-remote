@@ -8,11 +8,21 @@
 #include <FiniteStateMachine.h>
 #include <Timer.h>
 
+#include "web_event.h"
+
 #include "res_index_on.h"
 #include "res_index_off.h"
 #include "res_config.h"
 #include "res_css.h"
 #include "res_js.h"
+
+#define DEBUG
+
+#ifdef DEBUG
+#define DEBUG_PRINT(str) Serial.println(str);
+#else
+#define DEBUG_PRINT(str)
+#endif
 
 #define ETHERNET_BUFFER_LENGTH 200
 byte Ethernet::buffer[ETHERNET_BUFFER_LENGTH];
@@ -59,12 +69,15 @@ static byte myip[] = { 10, 0, 0, 252 };
 
 // runtime configuration 
 char auto_color[3] = "61";
-unsigned long auto_timeout_sec = 15; 
-unsigned long manual_timeout_hours = 4;
+unsigned long tmr_auto_sec = 15; 
+unsigned long tmr_standby_min = 5;
+unsigned long tmr_manual_hour = 4;
+boolean pir_enabled = true;
 
 // --------------------------------------------------------------------------------------------------
 
-State StateOff = State(enterOff, updateOff, exitOff);
+State StateOff = State(enterOff, updateStandby, exitOff);
+State StateStandby = State(enterStandby, updateStandby, exitStandby);
 State StateAuto = State(enterAuto, updateAuto, exitAuto);
 State StateManual = State(enterManual, updateManual, NULL);
  
@@ -73,36 +86,35 @@ FSM fsm = FSM(StateOff);
 // --------------------------------------------------------------------------------------------------
 
 Timer tmr;
-int tmrEvent;
+int tmrEvent = 0;
 
 void timerTriggered() {
-  fsm.transitionTo(StateOff);
+  if (fsm.isInState(StateStandby)) {
+    fsm.transitionTo(StateOff);
+  } else {
+    fsm.transitionTo(StateStandby);
+  }
 }
 
 void timerOn(unsigned long period) {
+  tmr.stop(tmrEvent);
   tmrEvent = tmr.after(period, timerTriggered);
 }
 
 void timerOnAuto() {
-  timerOn(auto_timeout_sec * 1000);
+  timerOn(tmr_auto_sec * 1000);
+}
+
+void timerOnStandby() {
+  timerOn(tmr_standby_min * 1000 * 60);
 }
 
 void timerOnManual() {
-  timerOn(manual_timeout_hours * 1000 * 60 * 60);
+  timerOn(tmr_manual_hour * 1000 * 60 * 60);
 }
 
 void timerOff() {
   tmr.stop(tmrEvent);
-}
-
-void timerRestartAuto() {
-  tmr.stop(tmrEvent);
-  timerOnAuto();
-}
-
-void timerRestartManual() {
-  tmr.stop(tmrEvent);
-  timerOnManual();
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -110,13 +122,30 @@ void timerRestartManual() {
 class InfraredProxy {
   IRsend _infrared_sender;
   
-  public:
   void sendNEC32(const char* ir_code) {
     long code = strtol(ir_code,NULL,16);
     long cmd = 0x00FF0000 | (code << 8) | (0x000000FF & ~code);
     _infrared_sender.sendNEC(cmd, 32);
   }
   
+  public:
+  
+  void sendIr(const char* code) {
+    sendNEC32(code);
+  }
+  
+  void stripOff() {
+    sendIr("41");
+  }
+
+  void stripOn() {
+    sendIr("c1");
+  }
+
+  void showAutoColor() {
+    sendNEC32(auto_color);
+  }
+
 };
 
 InfraredProxy ir_proxy;
@@ -151,7 +180,7 @@ boolean hasGetRequest() {
 }
 
 boolean hasPostRequest() {
-  if (strncmp("POST /", netdata, 5) == 0) {
+  if (strncmp("POST /", netdata, 6) == 0) {
       extractPath(netdata, 5);
       return true;
   } 
@@ -227,7 +256,7 @@ void send404(const char* path) {
 }
 
 void handleHomePageRequest() {
-  if (fsm.isInState(StateOff)) {
+  if (fsm.isInState(StateOff) || fsm.isInState(StateStandby)) {
     sendWebpage_P(response_index_off_html_content, sizeof response_index_off_html_content - 1, "text/html");
   } else {
     sendWebpage_P(response_index_on_html_content, sizeof response_index_on_html_content - 1, "text/html");
@@ -242,10 +271,10 @@ void postConfigResponse() {
 
 void handleConfigPost(const char* params) {
   if (strncmp("ato=", params, 4) == 0) {
-    auto_timeout_sec = strtol(&params[4],NULL,10);
+    tmr_auto_sec = strtol(&params[4],NULL,10);
     postConfigResponse();
   } else if (strncmp("mto=", params, 4) == 0) {
-    manual_timeout_hours = strtol(&params[4],NULL,10);
+    tmr_manual_hour = strtol(&params[4],NULL,10);
     postConfigResponse();
   } else if (strncmp("color=", params, 6) == 0) {
     strncpy(auto_color, &params[6], 2);
@@ -260,7 +289,7 @@ void handleStatePost(const char* params) {
     fsm.transitionTo(StateManual);
     sendHeaderReply_P(response_post_mode_with_redirect, sizeof response_post_mode_with_redirect, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
   } else if (strcmp("off", params) == 0) {
-    fsm.transitionTo(StateOff);
+    fsm.transitionTo(StateStandby);
     sendHeaderReply_P(response_post_mode_with_redirect, sizeof response_post_mode_with_redirect, TCP_FLAGS_ACK_V|TCP_FLAGS_FIN_V);
   } else {
     handleDataRequest();
@@ -268,29 +297,33 @@ void handleStatePost(const char* params) {
 }
 
 void handleIrCodePost(const char* params) {
-  if (!fsm.isInState(StateOff)) {
-    ir_proxy.sendNEC32(params);
-    timerRestartManual();
-  }  
+  ir_proxy.sendIr(params);
   handleDataRequest();
 }
 
-void handlePostRequest() {
+WebEvent handlePostRequest() {
+  WebEvent event = INVALID;
   if (strncmp("/state?", path, 7) == 0) {
     handleStatePost(&path[7]);
+    event = POST_STATE;
   } else if (strncmp("/ir?", path, 4) == 0) {
     handleIrCodePost(&path[4]);
+    event = POST_IR;
   } else if (strncmp("/config?", path, 8) == 0) {
     handleConfigPost(&path[8]);
+    event = POST_CONFIG;
   } else {
     send404(path);
   }
+  return event;
 }
 // --------------------------------------------------------------------------------------------
 
-void processWebEvent() {
+WebEvent processWebEvent() {
+  WebEvent event = INVALID;
   if (hasWebRequest()) {
     if (hasGetRequest()) {
+      event = GET;
       if (strcmp("/", path) == 0) {
         handleHomePageRequest();
       } else if (strcmp("/config", path) == 0) {
@@ -306,27 +339,19 @@ void processWebEvent() {
       }
     } 
     else if (hasPostRequest()) {
-      handlePostRequest();
+      event = handlePostRequest();
     }
   }
-}
-
-void processPirEvent() {
-  if (digitalRead(PIR_PIN)) {
-    if (fsm.isInState(StateAuto)) {
-      enterStripDefaultMode();
-      timerRestartAuto();
-    } else {
-      fsm.transitionTo(StateAuto);
-    }
-  }
+  return event;
 }
 
 // --------------------------------------------------------------------------------------------------
 
-void enterStripDefaultMode() {
-  ir_proxy.sendNEC32(auto_color);
+boolean isPirEvent() {
+  return (pir_enabled && digitalRead(PIR_PIN));
 }
+
+// --------------------------------------------------------------------------------------------------
 
 void powerOff() {
   digitalWrite(RELAY_PIN, HIGH);
@@ -336,43 +361,63 @@ void powerOn() {
   digitalWrite(RELAY_PIN, LOW);
 }
 
-void stripOff() {
-  ir_proxy.sendNEC32("41");
-}
-
-void stripOn() {
-  ir_proxy.sendNEC32("c1");
-}
-
 // --------------------------------------------------------------------------------------------------
 
 void enterOff() {
-  stripOff();
+  DEBUG_PRINT("enter off");
   powerOff();
 }
 
-void updateOff() {
-  processPirEvent();
-  processWebEvent();
-}
+// void updateOff() like updateStandby 
 
 void exitOff() {
   powerOn();
   delay(1000);  // to ensure power adapter is switched on and operate in a solid way
-  stripOn();
+  ir_proxy.stripOn();
   delay(50);
 }
 
 // +++++++++++++++++++++++++++++++++++
 
+void enterStandby() {
+  DEBUG_PRINT("enter standby");
+  ir_proxy.stripOff();
+  timerOnStandby();
+}
+
+void updateStandby() {
+  if (isPirEvent()) {
+    fsm.transitionTo(StateAuto);
+  }
+  
+  WebEvent event = processWebEvent();
+  if (event == POST_IR) {
+    fsm.transitionTo(StateManual);
+  }
+}
+
+void exitStandby() {
+  timerOff();
+}
+
+// +++++++++++++++++++++++++++++++++++
+
 void enterAuto() {
+  DEBUG_PRINT("enter auto");
   timerOnAuto();
-  enterStripDefaultMode();
+  ir_proxy.showAutoColor();
 }
 
 void updateAuto() {
-  processPirEvent();
-  processWebEvent();
+  if (isPirEvent()) {
+    timerOnAuto();
+    ir_proxy.showAutoColor();
+  }
+  
+  WebEvent event = processWebEvent();
+  if (event == POST_IR) {
+    fsm.transitionTo(StateManual);
+  }
 }
 
 void exitAuto() {
@@ -382,12 +427,20 @@ void exitAuto() {
 // +++++++++++++++++++++++++++++++++++
 
 void enterManual() {
+  DEBUG_PRINT("enter manual");
   timerOnManual();
-  handlePostRequest();
+// ???  handlePostRequest();
 }
 
 void updateManual() {
-  processWebEvent();
+  WebEvent event = processWebEvent();
+  if (event == POST_IR) {
+    timerOnManual();
+  }
+}
+
+void exitManual() {
+  timerOff();
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -396,6 +449,10 @@ void setup() {
   pinMode(RELAY_PIN, OUTPUT);
   pinMode(ERROR_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, HIGH);
+
+#ifdef DEBUG
+  Serial.begin(57600);
+#endif
   
   if (ether.begin(sizeof Ethernet::buffer, mymac) == 0) {
     digitalWrite(ERROR_PIN, HIGH);

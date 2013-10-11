@@ -26,6 +26,11 @@ get '/' do
   end
 end
 
+get '/value/:value' do
+  content_type 'text/plain', :charset => 'utf-8'
+  params[:value]+params[:value]
+end
+
 post '/state' do
   pp "#{params}"
   if params[:state] == "off" 

@@ -36,10 +36,34 @@ function setDefaultColor(color) {
 	postConfigValue('color='+color);
 }
 
-function setAutoTimeOut(timeout) {
+function setAutoTmt(timeout) {
 	postConfigValue('ato='+timeout);
 }
 
-function setManualTimeOut(timeout) {
+function setManualTmt(timeout) {
 	postConfigValue('mto='+timeout);
+}
+
+function setStandbyTmt(timeout) {
+	postConfigValue('stb='+timeout);
+}
+
+function updateData(key, id) {
+	var http = new XMLHttpRequest();
+	
+    http.open("GET", '/value/'+key, true);
+	http.onreadystatechange = function() { 
+		if(http.readyState == 4 && http.status == 200) {
+			document.getElementById(id).innerHTML = http.responseText;
+		}
+	}
+    http.send(null);
+}
+ 
+function update() {
+	updateData("md", "md");
+	updateData("mdc", "mdc");
+	updateData("mdt", "mdt");
+	updateData("mt", "mt");
+	updateData("st", "st");
 }

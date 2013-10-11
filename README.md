@@ -23,18 +23,33 @@ I connect the Arduino with the strip controller by using a opto-coupler (MB111 -
 
 ![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg)
 
-Arduino Pro Mini Clone with ENC28J60 Ethernet Module
-----------------------------------------------------
+Arduino Pro Mini Clone
+----------------------
+additional hardware modules
+
+* ENC28J60 Ethernet Module
+* Relais Module - to switch on/off LED strip power supply
+* 2x PIR modules
+
+Connection Arduino Pro Mini - ENC28J60
+
+* VCC - 5V
+* GND - GND
+* SCK - Pin 13
+* MISO - Pin 12
+* MOSI - Pin 11
+* CS - Pin 8
+
 
 Used 3rd party libraries
-
+------------------------
 * [IRRemote](https://github.com/shirriff/Arduino-IRremote) - downloaded 2013-07-06 
 * [EtherCard](https://github.com/jcw/ethercard) - downloaded 2013-09-08 
 * [FinalStateMachine](http://playground.arduino.cc/Code/FiniteStateMachine) - downloaded 2013-09-15 from [here](http://arduino-info.wikispaces.com/HAL-LibrariesUpdates)
 * [Timer](http://playground.arduino.cc/Code/Timer) - downloaded 2013-09-15 from [github](https://github.com/JChristensen/Timer)
 
-Arduino Uno with Ethernet Shield
---------------------------------
+Proof of Concept - Arduino Uno with Ethernet Shield
+---------------------------------------------------
 Controlling a LED strip controller (LED-SF-00297, bought 2012, Aldi Nord, Germany) using an Arduino Uno with Ethernet shield.
 
 ![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
@@ -45,6 +60,6 @@ Content
 =======
 
 + arduino_remote - remote control using an Arduino Uno with Ethernet shield
-+ wattuino_remote - remote control using an Wattuino with 
++ wattuino_remote - remote control using an Wattuino with ENC28J60 module
 + ir_decode - small arduino project to read out ir codes from ir controller 
 + libs - used 3rd party libraries
