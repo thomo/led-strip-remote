@@ -12,11 +12,11 @@
 	<body onload="update()">
 		<div style="margin-left:auto;margin-right:auto;width:360px;">
 			<div id="message"></div>
-			<h1>Motion Detection - <span id="md"/></h1>
-			<a href="#" class="bt bt-white middle" onClick="setDefaultColor('a1')">On</a>
-			<a href="#" class="bt bt-grey middle"   onClick="setDefaultColor('21')">Off</a>
+			<h1>Motion Detection - <span id="pir"/></h1>
+			<a href="#" class="bt bt-white middle" onClick="setPirMode('on')">On</a>
+			<a href="#" class="bt bt-grey middle"  onClick="setPirMode('off')">Off</a>
 			<br/>
-			<h1>Motion Detection Color - <span id="mdc"/></h1>
+			<h1>Motion Detection Color - <span id="color"/></h1>
 			<a href="#" class="bt bt-red"   onClick="setDefaultColor('21')">R</a>
 			<a href="#" class="bt bt-green" onClick="setDefaultColor('a1')">G</a>
 			<a href="#" class="bt bt-blue"  onClick="setDefaultColor('61')">B</a>
@@ -27,19 +27,19 @@
 			<a href="#" class="bt bt-grey smaller"  onClick="setDefaultColor('c9')">Fade</a>
 			<a href="#" class="bt bt-grey smaller"  onClick="setDefaultColor('e9')">Smooth</a>
 			<br/>
-			<h1>Motion Detection Timeout - <span id="mdt"/> sec</h1>
+			<h1>Automatic Timeout - <span id="ato"/> sec</h1>
 			<a href="#" class="bt bt-grey" onClick="setAutoTmt(5)">5 sec</a>
 			<a href="#" class="bt bt-grey" onClick="setAutoTmt(15)">15 sec</a>
 			<a href="#" class="bt bt-grey" onClick="setAutoTmt(30)">30 sec</a>
 			<a href="#" class="bt bt-grey" onClick="setAutoTmt(60)">60 sec</a>
 			<br/>
-			<h1>Manual Timeout - <span id="mt"/> hour</h1>
+			<h1>Manual Timeout - <span id="mto"/> hour</h1>
 			<a href="#" class="bt bt-grey" onClick="setManualTmt(1)">1 h</a>
 			<a href="#" class="bt bt-grey" onClick="setManualTmt(2)">2 h</a>
 			<a href="#" class="bt bt-grey" onClick="setManualTmt(4)">4 h</a>
 			<a href="#" class="bt bt-grey" onClick="setManualTmt(6)">6 h</a>
 			<br/>
-			<h1>Standby Timeout - <span id="st"/> min</h1>
+			<h1>Standby Timeout - <span id="sto"/> min</h1>
 			<a href="#" class="bt bt-grey" onClick="setStandbyTmt(2)">2 min</a>
 			<a href="#" class="bt bt-grey" onClick="setStandbyTmt(5)">5 min</a>
 			<a href="#" class="bt bt-grey" onClick="setStandbyTmt(10)">10 min</a>

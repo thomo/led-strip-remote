@@ -31,14 +31,19 @@ additional hardware modules
 * Relais Module - to switch on/off LED strip power supply
 * 2x PIR modules
 
-Connection Arduino Pro Mini - ENC28J60
+Connection Arduino Pro Mini to xxxENC28J60
 
-* VCC - 5V
-* GND - GND
-* SCK - Pin 13
-* MISO - Pin 12
-* MOSI - Pin 11
-* CS - Pin 8
+* Pin 5V - VCC ENC28J60
+* Pin GND - GND ENC28J60
+* Pin 13 - SCK ENC28J60
+* Pin 12 - MISO ENC28J60
+* Pin 11 - MOSI ENC28J60
+* Pin 8 - CS ENC28J60
+
+* Pin 3 - IR Strip Output
+* Pin 4 - Error LED
+* Pin 5 - Relay Output
+* Pin 7 - PIR Input
 
 
 Used 3rd party libraries
