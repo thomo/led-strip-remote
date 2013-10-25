@@ -14,9 +14,9 @@ Web interface
 
 The web interface is a small web page with some embedded javascript code. The javascript code is used to send the GET and POST requests to the Arduino without leave the web page.
 
-![<img weight="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_off.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_off.png)
-![<img weight="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_on.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_on.png)
-![<img weight="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_config.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_config.png)
+![<img width="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_off.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_off.png)
+![<img width="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_on.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_on.png)
+![<img width="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_config.png">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_config.png)
 
 
 Arduino Pro Mini Clone
