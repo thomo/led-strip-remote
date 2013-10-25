@@ -14,10 +14,11 @@ Web interface
 
 The web interface is a small web page with some embedded javascript code. The javascript code is used to send the GET and POST requests to the Arduino without leave the web page.
 
-![<img src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_off.png" style="width: 200px;">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_off.png)
-![<img src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_on.png" style="width: 200px;">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_on.png)
-![<img src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_config.png style="width: 200px;"">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_config.png)
-
+<div style="width: 200px">
+![Off Mode>](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_off.png)
+![On Mode](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_on.png)
+![Config](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/page_config.png)
+</div>
 
 Arduino Pro Mini Clone
 ----------------------
