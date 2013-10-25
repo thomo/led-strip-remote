@@ -49,7 +49,7 @@ Arduino Pro Mini Clone
 ======================
 Circuit
 -------
-![<img src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg)
+![Circuit>](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg)
 
 used additional hardware modules
 
@@ -82,16 +82,21 @@ Used 3rd party libraries
 
 The corresponding code is in the subfolder wattuino_remote. 
 
+### Hardware setup
+
+![Prototype](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/prototype.jpg)
+![final device setup](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/hardwaresetup.jpg)
+
 Proof of Concept - Arduino Uno with Ethernet Shield
 ===================================================
 Controlling a LED strip controller (LED-SF-00297, bought 2012, Aldi Nord, Germany) using an Arduino Uno with Ethernet shield.
 
-![<img height="200px" src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
+![Arduino and ethernetshield](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
 
 The corresponding code is in the subfolder arduino_remote. 
 
-Content
-=======
+Repository Content
+==================
 
 + arduino_remote - remote control using an Arduino Uno with Ethernet shield
 + wattuino_remote - remote control using an Wattuino with ENC28J60 module
