@@ -5,20 +5,53 @@ I want to control a LED RGB strip by a web interface. My setup:
 - Arduino (clone) with Ethernet shield to receive the commands
 - led strip controller to control the rgb strip
 
-I want to use the led controller to control the rgb strip because in this case I don't have to deal with PWM programming (to output the right color). This means the Arduino has to send the ir codes to the led controller.
+I want to use the led controller to control the rgb strip because in this case I don't have to deal with PWM programming (to output the right color). This means the Arduino has to send the "remote ir" codes to the led controller.
 
-I connect the Arduino with the strip controller by using a opto-coupler (MB111 - from GDR) - [circuit](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg).
+I connect the Arduino and the strip controller with a opto-coupler (MB111 - from GDR) - [circuit](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg).
 
 Web interface
 -------------
 
-The web interface is a small web page with some embedded javascript code. The javascript code is used to send the GET and POST requests to the Arduino without leave the web page.
+The web interface is a small web page with some embedded javascript code. Javascript is needed to send GET and POST requests to the Arduino without reloading the web page.
+
+There are three web pages:
+
+* Off page - displayed when the strip is off
+* On page - displayed when the strip is switched on 
+* Config page - used to configure the controller
 
 ![webpages](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/web_pages.jpg)
 
+###Configuration
+
+* Motion Detection (on/off) - to enable/disable the PIR sensors
+* Motion Detection Color - which color or color mode should be used when strip is activated by PIR
+* Automatic Timeout (in sec) - when a motion is detected, how long should the strip keep switched on
+* Manual Timeout (in hour) - when switched on via the web site, how long should the strip keep on
+* Standby Timeout (in min) - when switch off the strip the power supply of the strip will keep switched on for the given duration
+
+###Finate State Machine
+
+The programm is designed as a finate state machine. 
+
+![fsm](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/fsm.jpg)
+
+The state transitions are triggered by
+
+* PIR events - source PIR modules
+* Web events - web interface
+* Timer events - two software timer 
+	* timeout timer - to switch off the strip and power supply after a timeout periode
+	* strip on timer - to send a "strip on" ir command to strip every 250ms for 3 seconds after power supply is switched on (needed because it takes some time to bring up the power)
+
+
 Arduino Pro Mini Clone
-----------------------
-additional hardware modules
+======================
+Circuit
+-------
+![<img src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg)
+
+used additional hardware modules
 
 * ENC28J60 Ethernet Module
 * Relais Module - to switch on/off LED strip power supply
@@ -39,10 +72,6 @@ Connection Arduino Pro Mini to other parts
 * Pin 4 - Error LED
 * Pin 5 - Relay Output
 * Pin 7 - PIR Input
-
-Circuit
--------
-![<img src="http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg">](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg)
 
 Used 3rd party libraries
 ------------------------
