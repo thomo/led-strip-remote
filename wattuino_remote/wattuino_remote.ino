@@ -68,7 +68,7 @@ unsigned long tmr_manual_hour = 4;
 
 // --------------------------------------------------------------------------------------------------
 
-State StateOff = State(enterOff, updateStandby, exitOff);
+State StateOff = State(enterOff, updateOff, exitOff);
 State StateStandby = State(enterStandby, updateStandby, exitStandby);
 State StateAuto = State(enterAuto, updateAuto, exitAuto);
 State StateManual = State(enterManual, updateManual, NULL);
@@ -114,8 +114,8 @@ InfraredProxy ir_proxy;
 // --------------------------------------------------------------------------------------------------
 
 Timer tmr;
-int tmrEvent = 0;
-int tmrStripOn = 0;
+int tmrEvent = NO_TIMER_AVAILABLE;
+int tmrStripOn = NO_TIMER_AVAILABLE;
 
 void tmrEvent_Triggered() {
   if (fsm.isInState(StateStandby)) {
@@ -143,6 +143,7 @@ void timerOnManual() {
 }
 
 void tmrStripOn_Triggered() {
+  DEBUG_PRINT(".");
   ir_proxy.stripOn();
 }
 
@@ -153,6 +154,7 @@ void timerStripOn() {
 
 
 void timerOff() {
+  DEBUG_PRINT("tmr stop");
   tmr.stop(tmrEvent);
   tmr.stop(tmrStripOn);
 }
@@ -408,7 +410,6 @@ void powerOff() {
 
 void powerOn() {
   digitalWrite(RELAY_PIN, LOW);
-  delay(1200);  // to ensure power adapter is switched on and operate in a solid way
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -418,7 +419,16 @@ void enterOff() {
   powerOff();
 }
 
-// void updateOff() like updateStandby 
+void updateOff() {
+  if (isPirEvent()) {
+    fsm.transitionTo(StateAuto);
+  }
+  
+  WebEvent event = processWebEvent();
+  if (event == POST_IR || event == POST_STATE_ON) {
+    fsm.transitionTo(StateManual);
+  }
+}
 
 void exitOff() {
   DEBUG_PRINT("< off");
