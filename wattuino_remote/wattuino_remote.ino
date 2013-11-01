@@ -156,7 +156,9 @@ void timerStripOn() {
 void timerOff() {
   DEBUG_PRINT("tmr stop");
   tmr.stop(tmrEvent);
+  tmrEvent = NO_TIMER_AVAILABLE;
   tmr.stop(tmrStripOn);
+  tmrStripOn = NO_TIMER_AVAILABLE;
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -515,7 +517,8 @@ void setup() {
   pinMode(PIR_PIN, INPUT);
   pinMode(RELAY_PIN, OUTPUT);
   pinMode(ERROR_PIN, OUTPUT);
-  digitalWrite(RELAY_PIN, HIGH);
+
+  powerOff();
 
 #ifdef DEBUG
   Serial.begin(57600);
