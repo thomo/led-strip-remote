@@ -84,8 +84,8 @@ The corresponding code is in the subfolder wattuino_remote.
 
 ### Hardware setup
 
-![Prototype](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/prototype.jpg)
-![final device setup](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/hardwaresetup.jpg)
+![Prototype](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/prototype.jpg)
+![final device setup](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/hardwaresetup.jpg)
 
 Proof of Concept - Arduino Uno with Ethernet Shield
 ===================================================
