@@ -7,7 +7,7 @@ I want to control a LED RGB strip by a web interface. My setup:
 
 I want to use the led controller to control the rgb strip because in this case I don't have to deal with PWM programming (to output the right color). This means the Arduino has to send the "remote ir" codes to the led controller.
 
-I connect the Arduino and the strip controller with a opto-coupler (MB111 - from GDR) - [circuit](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit_stripdriver.jpg).
+I connect the Arduino and the strip controller with a opto-coupler (MB111 - from GDR) - [circuit](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/circuit_stripdriver.jpg).
 
 Web interface
 -------------
@@ -20,7 +20,7 @@ There are three web pages:
 * On page - displayed when the strip is switched on 
 * Config page - used to configure the controller
 
-![webpages](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/web_pages.jpg)
+![webpages](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/web_pages.jpg)
 
 ###Configuration
 
@@ -34,7 +34,7 @@ There are three web pages:
 
 The programm is designed as a finate state machine. 
 
-![fsm](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/fsm.jpg)
+![fsm](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/fsm.jpg)
 
 The state transitions are triggered by
 
@@ -49,7 +49,7 @@ Arduino Pro Mini Clone
 ======================
 Circuit
 -------
-![Circuit>](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/circuit.jpg)
+![Circuit>](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/circuit.jpg)
 
 used additional hardware modules
 
@@ -91,7 +91,7 @@ Proof of Concept - Arduino Uno with Ethernet Shield
 ===================================================
 Controlling a LED strip controller (LED-SF-00297, bought 2012, Aldi Nord, Germany) using an Arduino Uno with Ethernet shield.
 
-![Arduino and ethernetshield](http://hg.handverdrahtet.org/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
+![Arduino and ethernetshield](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/arduino_ethernetshield_driver_led_strip_controller.jpg)
 
 The corresponding code is in the subfolder arduino_remote. 
 
