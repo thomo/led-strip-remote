@@ -7,7 +7,7 @@ I want to control a LED RGB strip by a web interface. My setup:
 
 I want to use the led controller to control the rgb strip because in this case I don't have to deal with PWM programming (to output the right color). This means the Arduino has to send the "remote ir" codes to the led controller.
 
-I connect the Arduino and the strip controller with a opto-coupler (MB111 - from GDR) - [circuit](https://bitbucket.org/thomo/led-strip-remote/raw/default/images/circuit_stripdriver.jpg).
+I connect the Arduino and the strip controller with a opto-coupler (MB111 - from GDR) - [circuit](images/circuit_stripdriver.jpg).
 
 Web interface
 -------------
